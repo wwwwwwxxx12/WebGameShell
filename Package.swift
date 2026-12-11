@@ -7,10 +7,10 @@ let package = Package(
         .iOS(.v17)
     ],
     products: [
-        .executable(name: "WebGameShell", targets: ["WebGameShell"])
+        .library(name: "WebGameShell", targets: ["WebGameShell"])
     ],
     targets: [
-        .executableTarget(
+        .target(
             name: "WebGameShell",
             path: ".",
             exclude: [
