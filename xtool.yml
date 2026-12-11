@@ -3,4 +3,4 @@ bundleID: com.example.webgameshell
 product: WebGameShell
 infoPath: Info.plist
 # 1024x1024 的 PNG 图标
-iconPath: Resources/AppIcon.png
+iconPath: AppIcon.png
