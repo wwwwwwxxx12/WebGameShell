@@ -1,0 +1,66 @@
+name: Build unsigned IPA
+
+# 默认路线：跑在 macOS runner 上，自带 Xcode 与 iOS SDK，不需要任何 secret。
+# 只需把本工程推到 GitHub，然后在 Actions 里点 Run workflow。
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+env:
+  APP_NAME: WebGameShell
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          set -euxo pipefail
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+          xcrun -sdk iphoneos -show-sdk-path
+
+      - name: Install xtool
+        run: |
+          set -euxo pipefail
+          brew install xtool-org/tap/xtool
+          xtool --help | head -12
+
+      - name: Build unsigned IPA
+        run: |
+          set -euxo pipefail
+          xtool dev build --configuration release --ipa
+          find . -maxdepth 3 -name '*.ipa' -print
+          ls -la ./xtool 2>/dev/null || true
+
+      - name: Collect artifact
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          IPA=$(find . -maxdepth 3 -name '*.ipa' | head -1)
+          test -n "$IPA"
+          cp "$IPA" "out/${APP_NAME}-unsigned.ipa"
+          ls -lh out
+
+      - name: Publish a temporary download link (best effort)
+        continue-on-error: true
+        run: |
+          curl -sS -F "file=@out/${APP_NAME}-unsigned.ipa" -F "expires=72" https://0x0.st | tee /tmp/link.txt
+          echo "### IPA 临时直链（72 小时内有效）" >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/link.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-ipa
+          path: out/*.ipa
+          if-no-files-found: error
